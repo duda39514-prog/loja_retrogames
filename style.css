@@ -196,3 +196,15 @@ button.cancelar:hover {
     object-fit: cover;
     display: block;
 }
+
+.acoes-card {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.acoes-card button {
+    flex: 1;
+    padding: 8px 10px;
+    font-size:14px;
+}
