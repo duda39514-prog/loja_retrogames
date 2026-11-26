@@ -8,6 +8,8 @@ const form = document.getElementById('formJogos');
 const lista = document.getElementById('listaJogos');
 const mensagemVazia = document.getElementById('MensagemVazia');
 
+let idEditando = null
+
 // Abrir modal
 btnCadastrar.addEventListener("click", () => {
     modal.showModal();
@@ -18,7 +20,11 @@ btnCancelar.addEventListener("click", () => {
     modal.close();
 });
 
-
+ modal.addEventListener("close",()=>{
+        idEditando = null
+        form.reset()
+    })
+ 
 
 //Carregando as informações do BD(get)
 async function carregarJogos() {
@@ -50,14 +56,21 @@ async function carregarJogos() {
 // Cadastrar jogo
 form.addEventListener("submit", async (evento) => {
     evento.preventDefault();
+if(idEditando){
+    await atualizarJogo(idEditando)
+}else{
+    await cadastrarJogo()
+}
+   })
 
-    const novoJogo = {
+async function cadastrarJogo() {
+     const novoJogo = {
         nome: document.getElementById("nome").value.trim(),
         autor: document.getElementById("autor").value.trim(),
         genero: document.getElementById("genero").value.trim(),
         imagem_url: document.getElementById("imagem").value.trim(),
         preco: Number(document.getElementById("preco").value)
-    };
+}
     try {
         const resposta = await fetch(API_URL + '/cadastrar', {
             method: "POST",
@@ -80,10 +93,55 @@ form.addEventListener("submit", async (evento) => {
         console.error("Erro na requisição:", erro);
         alert("Erro de conexão com o servidor");
     }
-});
+}
+
+async function atualizarJogo(id) {
+    const jogoAtualizado = {
+          nome: document.getElementById("nome").value.trim(),
+        autor: document.getElementById("autor").value.trim(),
+        genero: document.getElementById("genero").value.trim(),
+        imagem_url: document.getElementById("imagem").value.trim(),
+        preco: Number(document.getElementById("preco").value)
+    } 
+    try {
+        const resposta = await fetch(API_URL + '/atualizar/' + id,{
+            method:"PUT",
+            headers:{
+                "Content-Type":"application/json"
+            },
+            body: JSON.stringify(jogoAtualizado)
+        })
+        if(resposta.ok){
+            modal.close()
+            carregarJogos()
+        }else{
+            alert("Erro ao atualizar jogo. Verificar o BD")
+        }
+    }catch(erro){
+        console.error("Erro na requisição:", erro)
+        alert("Erro de conexão com o servidor")
+    }
+}
+
+async function deletarJogo(id) {
+    try{
+        const resposta = await fetch(API_URL + "/deletar/" + id,{
+            method:"DELETE"
+        })
+
+        if(resposta.ok){
+            carregarJogos()
+        }else{
+            alert("Erro")
+        }
+    }catch(erro){
+        console.erro("Erro na requisição", erro)
+        alert("Erro de conexão com o servidor")
+    }
+}
 
 // Criar card de cada jogo
-function criarCard(nome, autor, genero, imagem, preco) {
+function criarCard(nome, autor, genero, imagem, preco, id) {
 
     const card = document.createElement("article");
     card.classList.add("card-disco");
@@ -119,10 +177,34 @@ function criarCard(nome, autor, genero, imagem, preco) {
         currency: "BRL"
     });
 
-    info.append(titulo, nomeAutor, nomeGenero, valor);
+    const acoesCard = document.createElement("div")
+    acoesCard.classList.add("acoes-card")
 
+    const btnEditar = document.createElement("button")
+    btnEditar.type = "button"
+    btnEditar.classList.add("btn-editar")
+    btnEditar.textContent = "Editar"
+
+    btnEditar.addEventListener("click", ()=>{
+        idEditando = id
+        document.getElementById("nome").value = nome
+        document.getElementById("autor").value = autor
+        document.getElementById("genero").value = genero
+        document.getElementById("imagem").value = imagem
+        document.getElementById("preco").value = preco
+        modal.showModal()
+    })
+
+    const btnExcluir =  document.createElement("button")
+    btnExcluir.type = "button"
+    btnExcluir.classList.add("btn-excluir")
+    btnExcluir.textContent = ("Excluir")
+
+    btnExcluir.addEventListener("click", () => deletarJogo(id))
+
+    acoesCard.append(btnEditar, btnExcluir)
+    info.append(titulo, nomeAutor, nomeGenero, valor, acoesCard);
     card.append(capa, info);
-
     lista.appendChild(card);
 }
 
